@@ -127,14 +127,9 @@ p{margin:0}
 .foot{text-align:center;color:var(--muted);font-size:.82rem;padding-block:32px}
 
 /* ---------- lineup ---------- */
-.tracker{margin-top:32px;max-width:520px}
-.tracker .t{display:flex;justify-content:space-between;gap:12px;font:400 .9rem var(--mono);color:var(--ink-2);letter-spacing:.06em}
-.tracker .t b{color:var(--marigold);font-weight:400}
-.tracker .bar{margin-top:8px;height:8px;border-radius:99px;background:var(--velvet-3);overflow:hidden}
-.tracker .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--marigold),var(--stamp))}
 .act-group{margin-top:48px}
 .act-group > .eyebrow{display:block;border-bottom:1px solid var(--velvet-3);padding-bottom:10px}
-.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:28px;margin-top:24px}
+.acts{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:28px;margin-top:24px}
 .act{background:var(--velvet-2);border:1px solid var(--velvet-3);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .act-head{display:flex;gap:14px;align-items:flex-start}
 .act-no{font:400 2.2rem/1 var(--display);color:var(--marigold);min-width:1.4em}
@@ -143,10 +138,7 @@ p{margin:0}
 .chip{font:600 .74rem/1 var(--body);padding:5px 9px;border-radius:999px;background:var(--velvet-3);color:var(--ink)}
 .act .print{transform:rotate(-1deg)}
 .act:nth-child(even) .print{transform:rotate(1deg)}
-.act-empty{aspect-ratio:4/3;width:100%;border:1.5px dashed var(--muted);border-radius:6px;background:transparent;color:var(--muted);display:grid;place-items:center;font:400 .85rem var(--mono);letter-spacing:.1em;cursor:pointer}
-.act-empty:hover,.act-empty:focus-visible{border-color:var(--marigold);color:var(--marigold);outline:none}
-.act-status{font:400 .74rem var(--mono);letter-spacing:.1em;color:var(--muted)}
-.act-status.ok{color:#9fd49a}
+.act.bare .act-head{cursor:pointer}
 
 /* ---------- slideshow ---------- */
 .ss{position:fixed;inset:0;z-index:50;background:#0b0507;display:grid;grid-template-rows:auto 1fr auto;color:var(--ink)}
@@ -217,7 +209,6 @@ p{margin:0}
       <p class="narr">The people from the albums, now on stage. Each act gets an <em>up next</em> slide.</p></div>
     <button class="play-chap" type="button" id="playLineup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg> Show the lineup</button>
   </div>
-  <div class="tracker" id="tracker"></div>
   <div id="acts"></div>
 </section>
 
@@ -257,6 +248,7 @@ const CHAPTERS = [
     photos:[
       ["a-trio","A","Little Aruna, front and centre."],
       ["b-grandparents","B","Little Bimal, in very safe hands."],
+      ["b-lineage","B","And further back still: the Maniyot Panickers of Angadipuram."],
     ]},
   { id:"vips", num:"CHAPTER I", title:"The original VIPs",
     narr:"Before careers, responsibilities, wedding spreadsheets and guest lists, life was simple. <em>Eat. Sleep. Play. Repeat.</em> And an entire household revolved around each of them.",
@@ -441,10 +433,8 @@ CHAPTERS.forEach((ch, ci) => {
   main.appendChild(sec);
 });
 
-/* Lineup cards + photo tracker */
+/* Lineup cards */
 {
-  const done = LINEUP.filter(a => a.photos.length).length;
-  $("#tracker").innerHTML = `<div class="t"><span>PHOTOS TAGGED</span><span><b>${done}</b> of ${LINEUP.length} acts</span></div><div class="bar"><i style="width:${done / LINEUP.length * 100}%"></i></div>`;
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   [...new Set(LINEUP.map(a => a.group))].forEach(g => {
     const grp = document.createElement("div"); grp.className = "act-group";
@@ -454,23 +444,17 @@ CHAPTERS.forEach((ch, ci) => {
       const card = document.createElement("article"); card.className = "act";
       card.innerHTML = `<div class="act-head"><div class="act-no">${pad2(a.no)}</div><div><h3>${esc(a.title)}</h3>
         <div class="chips">${a.people.map(p => `<span class="chip">${esc(p)}</span>`).join("")}</div></div></div>`;
-      let media;
       if (a.photos.length){
         const [slug, cap] = a.photos[0];
-        media = document.createElement("button"); media.type = "button"; media.className = "print";
+        const media = document.createElement("button"); media.type = "button"; media.className = "print";
         media.setAttribute("aria-label", `Show up-next slide for ${a.title}`);
         media.innerHTML = `<img src="${src(slug)}" alt="${esc(a.title)}" loading="lazy"><div class="cap">${esc(cap)}</div>`;
+        media.addEventListener("click", () => openShow(a.start));
+        card.appendChild(media);
       } else {
-        media = document.createElement("button"); media.type = "button"; media.className = "act-empty";
-        media.setAttribute("aria-label", `Show up-next slide for ${a.title}`);
-        media.textContent = "PHOTO NEEDED";
+        card.querySelector(".act-head").addEventListener("click", () => openShow(a.start));
+        card.classList.add("bare");
       }
-      media.addEventListener("click", () => openShow(a.start));
-      card.appendChild(media);
-      const st = document.createElement("div");
-      st.className = "act-status" + (a.photos.length ? " ok" : "");
-      st.textContent = a.photos.length ? `✓ ${a.photos.length} PHOTO${a.photos.length > 1 ? "S" : ""} TAGGED` : "NO PHOTO YET";
-      card.appendChild(st);
       grid.appendChild(card);
     });
     grp.appendChild(grid); $("#acts").appendChild(grp);
