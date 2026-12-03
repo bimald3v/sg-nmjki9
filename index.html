@@ -126,6 +126,28 @@ p{margin:0}
 .gap-note b{color:var(--ink)}
 .foot{text-align:center;color:var(--muted);font-size:.82rem;padding-block:32px}
 
+/* ---------- lineup ---------- */
+.tracker{margin-top:32px;max-width:520px}
+.tracker .t{display:flex;justify-content:space-between;gap:12px;font:400 .9rem var(--mono);color:var(--ink-2);letter-spacing:.06em}
+.tracker .t b{color:var(--marigold);font-weight:400}
+.tracker .bar{margin-top:8px;height:8px;border-radius:99px;background:var(--velvet-3);overflow:hidden}
+.tracker .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--marigold),var(--stamp))}
+.act-group{margin-top:48px}
+.act-group > .eyebrow{display:block;border-bottom:1px solid var(--velvet-3);padding-bottom:10px}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:28px;margin-top:24px}
+.act{background:var(--velvet-2);border:1px solid var(--velvet-3);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.act-head{display:flex;gap:14px;align-items:flex-start}
+.act-no{font:400 2.2rem/1 var(--display);color:var(--marigold);min-width:1.4em}
+.act h3{font-size:1.35rem;line-height:1.15}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:600 .74rem/1 var(--body);padding:5px 9px;border-radius:999px;background:var(--velvet-3);color:var(--ink)}
+.act .print{transform:rotate(-1deg)}
+.act:nth-child(even) .print{transform:rotate(1deg)}
+.act-empty{aspect-ratio:4/3;width:100%;border:1.5px dashed var(--muted);border-radius:6px;background:transparent;color:var(--muted);display:grid;place-items:center;font:400 .85rem var(--mono);letter-spacing:.1em;cursor:pointer}
+.act-empty:hover,.act-empty:focus-visible{border-color:var(--marigold);color:var(--marigold);outline:none}
+.act-status{font:400 .74rem var(--mono);letter-spacing:.1em;color:var(--muted)}
+.act-status.ok{color:#9fd49a}
+
 /* ---------- slideshow ---------- */
 .ss{position:fixed;inset:0;z-index:50;background:#0b0507;display:grid;grid-template-rows:auto 1fr auto;color:var(--ink)}
 .ss[hidden]{display:none!important}
@@ -186,6 +208,17 @@ p{margin:0}
     <div class="fact"><div class="n">871</div><div class="l">Times they texted "I love you"</div><div class="d">And 515 good mornings.</div></div>
   </div>
   <p class="gap-note"><b>Placeholder for v1:</b> couple photographs and the full WhatsApp story will be merged in here from the other dashboard.</p>
+</section>
+
+<hr class="divider">
+<section class="wrap" id="lineup">
+  <div class="chapter-head">
+    <div><div class="num">TONIGHT'S LINEUP</div><h2>The performances</h2>
+      <p class="narr">The people from the albums, now on stage. Each act gets an <em>up next</em> slide.</p></div>
+    <button class="play-chap" type="button" id="playLineup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg> Show the lineup</button>
+  </div>
+  <div class="tracker" id="tracker"></div>
+  <div id="acts"></div>
 </section>
 
 <section class="finale wrap">
@@ -306,6 +339,24 @@ const CHAPTERS = [
     ],
     note:"<b>Placeholder for v1:</b> college, graduation, first jobs and the years just before they met. Add photos here once they're approved."},
 ];
+/* ============================================================
+   LINEUP — one entry per performance, in running order.
+   people: who is performing (shown as tags).
+   photos: [slug, caption] — file goes in img/<slug>.jpg. Leave [] until a photo is chosen.
+   ============================================================ */
+const LINEUP = [
+  {group:"Family",  title:"Aruna's family",                      people:["Aruna's family"], photos:[]},
+  {group:"Family",  title:"Veena, Prasad & Ira",                 people:["Veena","Prasad","Ira"],
+     photos:[["p2-beach","Sunhats on, coastline conquered."]]},
+  {group:"Family",  title:"Bimal & family",                      people:["Bimal","Bimal's family"], photos:[]},
+  {group:"Family",  title:"Aruna & mom",                         people:["Aruna","Mom"], photos:[]},
+  {group:"Friends", title:"Sakshi & group",                      people:["Sakshi","Sakshi's group"], photos:[]},
+  {group:"Friends", title:"Bimal, Karthik, Bodhi, Kamal & Anu",  people:["Bimal","Karthik","Bodhi","Kamal","Anu"],
+     photos:[["b-squad","Same squad, slightly taller now."]]},
+  {group:"Friends", title:"Mu Sigma group",                      people:["Mu Sigma"], photos:[]},
+  {group:"Friends", title:"Keebo & gang",                        people:["Keebo","The gang"], photos:[]},
+  {group:"The couple", title:"Bimal & Aruna",                    people:["Bimal","Aruna"], photos:[]},
+];
 const NAMES = {A:"Aruna", B:"Bimal"};
 const PLACES = {A:"Thane", B:"Kakkanad"};
 const SLIDE_SECONDS = 7;   // per photo in autoplay
@@ -327,6 +378,14 @@ CHAPTERS.forEach(ch => {
 });
 SLIDES.push({type:"card", ch:{num:"CHAPTER VII", title:"The convergence", narr:"Then, on 19 April 2023, a dating app did what two families could not have planned."}});
 SLIDES.push({type:"card", ch:{num:"TONIGHT", title:"Bimal & Aruna", narr:"For years, two families were writing two different stories. Tonight, those stories come together."}});
+const MAIN_END = SLIDES.length - 1;   // "play all" stops here; the lineup is played separately
+const LINEUP_CH = {num:"TONIGHT'S LINEUP", title:"Up next"};
+const pad2 = n => String(n).padStart(2, "0");
+LINEUP.forEach((a, i) => {
+  a.no = i + 1; a.start = SLIDES.length;
+  if (!a.photos.length) SLIDES.push({type:"act", ch:LINEUP_CH, act:a});
+  a.photos.forEach(([slug, cap]) => SLIDES.push({type:"act", ch:LINEUP_CH, act:a, img:slug, cap}));
+});
 
 function printEl(slug, side, cap, extra = ""){
   const b = document.createElement("button");
@@ -382,6 +441,43 @@ CHAPTERS.forEach((ch, ci) => {
   main.appendChild(sec);
 });
 
+/* Lineup cards + photo tracker */
+{
+  const done = LINEUP.filter(a => a.photos.length).length;
+  $("#tracker").innerHTML = `<div class="t"><span>PHOTOS TAGGED</span><span><b>${done}</b> of ${LINEUP.length} acts</span></div><div class="bar"><i style="width:${done / LINEUP.length * 100}%"></i></div>`;
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  [...new Set(LINEUP.map(a => a.group))].forEach(g => {
+    const grp = document.createElement("div"); grp.className = "act-group";
+    grp.innerHTML = `<span class="eyebrow">${g}</span>`;
+    const grid = document.createElement("div"); grid.className = "acts";
+    LINEUP.filter(a => a.group === g).forEach(a => {
+      const card = document.createElement("article"); card.className = "act";
+      card.innerHTML = `<div class="act-head"><div class="act-no">${pad2(a.no)}</div><div><h3>${esc(a.title)}</h3>
+        <div class="chips">${a.people.map(p => `<span class="chip">${esc(p)}</span>`).join("")}</div></div></div>`;
+      let media;
+      if (a.photos.length){
+        const [slug, cap] = a.photos[0];
+        media = document.createElement("button"); media.type = "button"; media.className = "print";
+        media.setAttribute("aria-label", `Show up-next slide for ${a.title}`);
+        media.innerHTML = `<img src="${src(slug)}" alt="${esc(a.title)}" loading="lazy"><div class="cap">${esc(cap)}</div>`;
+      } else {
+        media = document.createElement("button"); media.type = "button"; media.className = "act-empty";
+        media.setAttribute("aria-label", `Show up-next slide for ${a.title}`);
+        media.textContent = "PHOTO NEEDED";
+      }
+      media.addEventListener("click", () => openShow(a.start));
+      card.appendChild(media);
+      const st = document.createElement("div");
+      st.className = "act-status" + (a.photos.length ? " ok" : "");
+      st.textContent = a.photos.length ? `✓ ${a.photos.length} PHOTO${a.photos.length > 1 ? "S" : ""} TAGGED` : "NO PHOTO YET";
+      card.appendChild(st);
+      grid.appendChild(card);
+    });
+    grp.appendChild(grid); $("#acts").appendChild(grp);
+  });
+  $("#playLineup").addEventListener("click", () => openShow(LINEUP[0].start));
+}
+
 /* ============================================================
    SLIDESHOW
    ============================================================ */
@@ -419,9 +515,13 @@ function render(){
       }
     }, 1000);
     secs = 12;
+  } else if (s.type === "act"){
+    const a = s.act, who = `<span class="who" style="color:var(--marigold)">Performance ${a.no} of ${LINEUP.length} · Up next</span>`;
+    if (s.img){ framed(src(s.img), a.title); cap.innerHTML = `${who}${a.title}`; }
+    else stage.innerHTML = `<div class="ss-card"><div class="num">PERFORMANCE ${pad2(a.no)} · UP NEXT</div><h2>${a.title}</h2><p>${a.people.join(" · ")}</p></div>`;
   }
   // preload the next photo
-  const nx = SLIDES[cur + 1]; if (nx && (nx.slug || nx.photo)) { const p = new Image(); p.src = src(nx.slug || nx.photo); }
+  const nx = SLIDES[cur + 1], nxs = nx && (nx.slug || nx.photo || nx.img); if (nxs) { const p = new Image(); p.src = src(nxs); }
   if (playing){
     if (stopAt != null && cur >= stopAt){ setPlaying(false); return; }
     timer = setTimeout(() => go(1), secs * 1000);
@@ -452,7 +552,7 @@ function setPlaying(p){ playing = p; $("#ssPlay").textContent = p ? "❚❚" : "
 function openShow(i = 0, chapterOnly = false){
   lastFocus = document.activeElement;
   cur = i;
-  stopAt = null;
+  stopAt = i <= MAIN_END ? MAIN_END : null;   // the story never autoplays into the lineup
   if (chapterOnly){ const ch = SLIDES[i].ch; let j = i; while (SLIDES[j + 1] && SLIDES[j + 1].ch === ch) j++; stopAt = j; }
   ss.hidden = false; document.body.style.overflow = "hidden";
   playing = chapterOnly || i === 0; $("#ssPlay").textContent = playing ? "❚❚" : "▶";
